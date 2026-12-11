@@ -17,6 +17,14 @@ import java.security.MessageDigest
 import java.util.zip.ZipFile
 
 def releaseGroups = rootProject.ext.cbReleaseGroups
+// Versions tagged onto an already published jar without a build target (release-groups.json "tagOnly").
+releaseGroups.each { g ->
+    def tagOnly = (g.tagOnly ?: []) as List
+    if (!g.minecraft.containsAll(tagOnly) || tagOnly.contains(g.minecraft[0])) {
+        throw new GradleException("release-groups.json: tagOnly ${tagOnly} must list members of ${g.minecraft}, never the lead")
+    }
+}
+def builtMembers = { g -> g.minecraft - ((g.tagOnly ?: []) as List) }
 def modVersion = rootProject.property('mod_version') as String
 def stagingDir = rootProject.layout.projectDirectory.dir("release-staging/${modVersion}")
 
@@ -50,7 +58,7 @@ static String cbGit(File dir, String... args) {
 tasks.register('verifyGroupClasses') {
     group = 'release'
     description = 'Checks that every member of each release group compiles to byte-identical classes.'
-    releaseGroups.each { g -> g.minecraft.each { v -> dependsOn(":${v}:cbReleaseJar") } }
+    releaseGroups.each { g -> builtMembers(g).each { v -> dependsOn(":${v}:cbReleaseJar") } }
     def reportFile = layout.buildDirectory.file('release/group-classes.txt')
     outputs.upToDateWhen { false }
     doLast {
@@ -59,7 +67,7 @@ tasks.register('verifyGroupClasses') {
         releaseGroups.each { g ->
             def lead = g.minecraft[0]
             def leadClasses = cbClassEntries(project(":${lead}").ext.cbReleaseJarFile.get().asFile)
-            g.minecraft.drop(1).each { member ->
+            builtMembers(g).drop(1).each { member ->
                 def memberClasses = cbClassEntries(project(":${member}").ext.cbReleaseJarFile.get().asFile)
                 def problems = []
                 (leadClasses.keySet() + memberClasses.keySet()).each { name ->
@@ -75,6 +83,7 @@ tasks.register('verifyGroupClasses') {
                 }
             }
             if (g.minecraft.size() == 1) report << "single    ${lead}\n"
+            ((g.tagOnly ?: []) as List).each { report << "tag-only  ${it} (no build target; tagged onto the published ${lead} jar)\n" }
         }
         def out = reportFile.get().asFile
         out.parentFile.mkdirs()
@@ -92,7 +101,7 @@ tasks.register('stageRelease') {
     outputs.upToDateWhen { false }
     doFirst {
         // Clean build rule: every target in this invocation must have been cleaned first.
-        def notCleaned = releaseGroups.collectMany { it.minecraft }.findAll { v ->
+        def notCleaned = releaseGroups.collectMany { builtMembers(it) }.findAll { v ->
             !gradle.taskGraph.hasTask(":${v}:clean")
         }
         if (notCleaned) {
