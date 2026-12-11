@@ -3,7 +3,11 @@
     "One published jar per group, built from the group's first version (the lead) and declaring exactly the listed",
     "Minecraft versions in fabric.mod.json. A version may only be listed if (1) its own build compiles to classes",
     "byte-identical to the lead's (verifyGroupClasses) and (2) the lead's staged jar passes smokeTest on it.",
-    "Every member compiles at the lead's Java level so the comparison is exact. Never list an untested version."
+    "Every member compiles at the lead's Java level so the comparison is exact. Never list an untested version.",
+    "tagOnly: versions added to an already published jar without a build target (no versions/<mc>), after the published",
+    "jar passed the smoke matrix on them with -PsmokeJar. They are tagged on the platforms and reconciled, but skipped by",
+    "verifyGroupClasses and the clean-build check. Before the group is staged again, give each one a build target and",
+    "remove it from tagOnly: verifyStagedRelease requires a passing smoke result for every listed version."
   ],
   "groups": [
     { "minecraft": ["1.14.4", "1.15", "1.15.1", "1.15.2", "1.16", "1.16.1"] },
@@ -12,6 +16,6 @@
     { "minecraft": ["1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8"] },
     { "minecraft": ["1.21.9", "1.21.10", "1.21.11"] },
     { "minecraft": ["26.1", "26.1.1", "26.1.2"] },
-    { "minecraft": ["26.2", "26.3"] }
+    { "minecraft": ["26.2", "26.3", "26.4"], "tagOnly": ["26.4"] }
   ]
 }

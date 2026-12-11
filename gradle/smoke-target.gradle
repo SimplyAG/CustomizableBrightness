@@ -138,15 +138,6 @@ variants.each { variant, extraMods ->
         def launch = tasks.register("smokeLaunch${cap}${i}", productionRunTask) {
             group = 'smoke'
             dependsOn after, smokeModJar
-            if (i == first) {
-                // Seen on some runs: the seeded folder is gone by the time the first launch starts.
-                doFirst {
-                    if (!gameDir.get().file('options.txt').asFile.exists()) {
-                        logger.lifecycle("smoke ${variant}: seeded game folder was gone before launch ${i}; seeding again")
-                        seedGameDir()
-                    }
-                }
-            }
             // Replace Loom's defaults (which add this project's own freshly built jar): exactly these mods run.
             mods.setFrom(modJarPath, smokeModJar, runtimeMods, extraMods)
             runDir = gameDir
@@ -172,6 +163,14 @@ variants.each { variant, extraMods ->
             doLast { task ->
                 def game = gameDir.get().asFile
                 def marker = new File(game, "cbsmoke/started-${i}")
+                // Seen on some runs: the seeded folder is gone by the time the first launch starts, and the game then
+                // starts on defaults (no shader pack, onboarding, tutorial toasts). Checked here, in the action that
+                // launches, because actions.clear() above drops any doFirst registered on this task.
+                if (i == first && !new File(game, 'options.txt').exists()) {
+                    logger.lifecycle("smoke ${variant}: seeded game folder was gone before launch ${i}; seeding again")
+                    game.deleteDir()
+                    seedGameDir()
+                }
                 try {
                     for (int attempt = 1; ; attempt++) {
                         marker.delete()
