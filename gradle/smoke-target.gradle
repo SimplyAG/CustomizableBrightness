@@ -213,7 +213,7 @@ variants.each { variant, extraMods ->
         doLast {
             def dir = gameDir.get().asFile
             File modJar = modJarPath.get()
-            def result = cbEvaluateSmoke(new File(dir, 'cbsmoke'), new File(dir, 'cbsmoke/launch-logs'), first, launches, cbAtLeast(mcVersion, '1.19'), cbAtLeast(mcVersion, '26.1'))
+            def result = cbEvaluateSmoke(new File(dir, 'cbsmoke'), new File(dir, 'cbsmoke/launch-logs'), first, launches, cbAtLeast(mcVersion, '1.19'), cbAtLeast(mcVersion, '1.19'))
             if (shaderPacks.containsKey(variant)) {
                 // Without the pack this run would only be re-testing vanilla.
                 def noPack = (first..launches).findAll { l ->
@@ -327,7 +327,7 @@ static Map cbEvaluateSmoke(File dir, File logs, int first, int launches, boolean
     def lum = [:]
     states.each { s -> def f = shot(s); if (f?.exists()) lum[s] = cbLuminance(f) }
     def near = { a, b -> a != null && b != null && Math.abs((a as double) - (b as double)) < 1e-4 }
-    // 26.x: the gamma option stays within 0..1 and only the lightmap takes the real brightness.
+    // From 1.19 the gamma option stays within 0..1 and only the lightmap takes the real brightness.
     def optionShows = { v -> optionStopsAt100 ? Math.min(v as double, 1.0d) : v }
 
     // Every launch ran to the end.

@@ -69,8 +69,15 @@ processResources {
 	// same Java level used above (same technique mojmap.gradle uses for JAVA_25). The shared
 	// source file stays untouched; for the Java 21 targets the replacement is a no-op.
 	def mixinJavaLevel = "JAVA_${javaVersion}"
+	// From 1.19 the gamma option reads at most 1.0 and MixinLightmap hands the lightmap the real brightness
+	// (before 1.19 gamma is a plain field that nothing validates, so those targets keep the list as it is).
+	def lightmapMixin = stonecutter.eval(project.minecraft_version as String, ">=1.19")
+	inputs.property "lightmap_mixin", lightmapMixin
 	filesMatching("customizable-brightness.mixins.json") {
-		filter { String line -> line.replace('"JAVA_21"', "\"${mixinJavaLevel}\"") }
+		filter { String line ->
+			def out = line.replace('"JAVA_21"', "\"${mixinJavaLevel}\"")
+			lightmapMixin ? out.replace('"MixinSimpleOption"', '"MixinSimpleOption", "MixinLightmap"') : out
+		}
 	}
 }
 
