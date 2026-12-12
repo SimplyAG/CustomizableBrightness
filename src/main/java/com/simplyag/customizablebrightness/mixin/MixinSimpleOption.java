@@ -76,7 +76,7 @@ public class MixinSimpleOption<T> {
     @Inject(method = "getValue", at = @At("HEAD"), cancellable = true)
     public void getModValue(CallbackInfoReturnable<Double> info) {
         if (isGammaOption()) {
-            info.setReturnValue(BrightnessController.get());
+            info.setReturnValue(BrightnessController.optionValue()); // at most 1.0 except to the lightmap: Sodium 0.8 resets anything above to 0.5 (#10)
         }
     }
 

@@ -82,4 +82,20 @@ public final class BrightnessController {
         }
         config.saveBrightness(index, brightness);
     }
+//? if >=1.19 {
+//? if <26.1 {
+
+    // True while the lightmap is being built: the one read of the gamma option that gets the real brightness.
+    private static boolean lightmapPass = false;
+
+    public static void setLightmapPass(boolean active) {
+        lightmapPass = active;
+    }
+
+    /** The value the gamma option reports: the real brightness to the lightmap, at most 1.0 to everyone else. */
+    public static double optionValue() {
+        return lightmapPass ? brightness : Math.min(brightness, 1.0);
+    }
+//?}
+//?}
 }
